@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3efe9;
+  --ink-primary: #141413;
+  --ink-secondary: #68635d;
+  --accent-brand: #8b4513;
+  --accent-brand-hover: #6d350d;
+  --border-subtle: #e6e0d8;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--ink-primary);
+  font-family: "Inter", "Plus Jakarta Sans", "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer utilities {
+  .container-xorja {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

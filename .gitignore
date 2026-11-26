@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.env
+prisma/dev.db
+prisma/dev.db-journal
+_backup_legacy/
+*.log
+.DS_Store

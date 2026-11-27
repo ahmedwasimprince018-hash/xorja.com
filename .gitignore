@@ -15,6 +15,13 @@ tsconfig.tsbuildinfo
 .dev.vars
 *.pem
 *.key
+*.p12
+*.pfx
+/credentials/
+/secrets/
+*.bak
+*.backup
+*.dump
 
 # Local Databases & Backups
 prisma/dev.db
@@ -29,3 +36,11 @@ _backup_legacy/
 .DS_Store
 Thumbs.db
 .neon
+
+# Local-only assistant and generated Neon setup artifacts
+.agents/
+.codex/
+ADMIN_ACCESS.local.md
+/neon.ts
+/skills-lock.json
+/{const

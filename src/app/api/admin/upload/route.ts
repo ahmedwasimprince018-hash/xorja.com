@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getCurrentAdmin, recordAuditLog, verifySameOriginRequest } from "@/lib/auth";
+import {
+  CloudinaryEnvironment,
+  CloudinaryUploadError,
+  resolveCloudinaryCredentials,
+  uploadToCloudinary,
+} from "@/lib/cloudinary";
 
 const ALLOWED_MIME = new Map<string, string>([
   ["image/jpeg", "jpg"],
@@ -24,41 +31,6 @@ function detectImageSignature(buf: Buffer): string | null {
     return "image/webp";
   }
   return null;
-}
-
-async function uploadToCloudinary(
-  buffer: Buffer,
-  mime: string,
-  publicId: string
-): Promise<string | null> {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
-  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
-  if (!cloudName || !apiKey || !apiSecret) return null;
-
-  const timestamp = Math.floor(Date.now() / 1000).toString();
-  const folder = "xorja";
-  const signPayload = `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
-  const signature = crypto.createHash("sha1").update(signPayload).digest("hex");
-
-  const body = new FormData();
-  const blob = new Blob([new Uint8Array(buffer)], { type: mime });
-  body.append("file", blob, publicId);
-  body.append("api_key", apiKey);
-  body.append("timestamp", timestamp);
-  body.append("folder", folder);
-  body.append("public_id", publicId);
-  body.append("signature", signature);
-
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-    method: "POST",
-    body,
-  });
-  const data = (await res.json()) as { secure_url?: string; error?: { message?: string } };
-  if (!res.ok || !data.secure_url) {
-    throw new Error(data.error?.message || "Cloudinary upload failed");
-  }
-  return data.secure_url;
 }
 
 export async function POST(req: NextRequest) {
@@ -90,8 +62,40 @@ export async function POST(req: NextRequest) {
     const baseName = `xorja-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
     const filename = `${baseName}.${ext}`;
 
-    // Use Cloudinary when configured (recommended for Cloudflare Workers production)
-    let url = await uploadToCloudinary(buffer, detectedMime, baseName);
+    let cloudflareEnv: CloudinaryEnvironment | undefined;
+    try {
+      cloudflareEnv = getCloudflareContext().env as CloudinaryEnvironment;
+    } catch {
+      // Standard local Next.js development does not always have a Cloudflare context.
+    }
+
+    const isLocalDevelopment = process.env.NODE_ENV === "development";
+    const credentials = resolveCloudinaryCredentials(
+      cloudflareEnv,
+      isLocalDevelopment ? (process.env as CloudinaryEnvironment) : undefined,
+      isLocalDevelopment
+    );
+
+    if (!credentials && !isLocalDevelopment) {
+      console.error("POST /api/admin/upload failed", { code: "CLOUDINARY_CONFIG_MISSING" });
+      return NextResponse.json(
+        { error: "Image upload is unavailable because Cloudinary runtime configuration is missing." },
+        { status: 503 }
+      );
+    }
+
+    let url: string | null = null;
+    if (credentials) {
+      try {
+        url = await uploadToCloudinary(buffer, detectedMime, baseName, credentials);
+      } catch (error) {
+        const code = error instanceof CloudinaryUploadError ? error.code : "UPLOAD_ERROR";
+        const status = error instanceof CloudinaryUploadError ? error.status : undefined;
+        console.error("POST /api/admin/upload failed", { code, ...(status ? { status } : {}) });
+        return NextResponse.json({ error: "Cloudinary image upload failed." }, { status: 502 });
+      }
+    }
+
     if (!url) {
       try {
         const uploadDir = path.join(process.cwd(), "public", "uploads", "custom");
@@ -119,8 +123,8 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ url }, { status: 201 });
-  } catch (err) {
-    console.error("POST /api/admin/upload error:", err);
+  } catch {
+    console.error("POST /api/admin/upload failed", { code: "UPLOAD_ERROR" });
     return NextResponse.json({ error: "Failed to upload image" }, { status: 500 });
   }
 }

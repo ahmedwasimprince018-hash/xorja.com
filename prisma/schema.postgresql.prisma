@@ -5,6 +5,7 @@
 
 generator client {
   provider = "prisma-client-js"
+  engineType = "client"
   // Keep production and local SQLite Prisma Clients separate. The Cloudflare
   // build runner copies the PostgreSQL client into the standard import path
   // only while bundling, then restores the local SQLite client.

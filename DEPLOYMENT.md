@@ -82,10 +82,12 @@ The current Worker code prefers `HYPERDRIVE.connectionString` and falls back to 
 ### Step C: Cloudflare Workers Builds Settings (GitHub Auto-Deploy)
 In **Cloudflare Dashboard → Workers & Pages → `xorja-com` → Settings → Build**:
 - **Repository:** `ahmedwasimprince018-hash/xorja.com` (`main` branch)
-- **Build command:** `npx opennextjs-cloudflare build`
-- **Deploy command:** `npx opennextjs-cloudflare deploy`
-- **Worker name (`wrangler.jsonc`):** `xorja-com` (matches `WORKER_SELF_REFERENCE` binding)
-- **Custom Domain:** Add `xorja.com` and `www.xorja.com` under **Settings → Domains & Routes**.
+- **Root directory:** `/`
+- **Build command:** `npm run cf:build`
+- **Deploy command:** `npx opennextjs-cloudflare deploy --config wrangler.deploy.jsonc`
+- **Worker name (`wrangler.deploy.jsonc`):** `xorja-com` (matches `WORKER_SELF_REFERENCE` binding)
+- **Workers.dev:** Keep enabled for `xorja-com`; no custom domain is required.
+- The deployment-only config mirrors `wrangler.jsonc` and sets `remote: true` only on `HYPERDRIVE` so OpenNext's local platform proxy can use the deployed binding during deploy. Keep `wrangler.jsonc` unchanged for local SQLite development.
 
 ### Step D: Everyday Update Workflow
 1. Edit files on your desktop and test locally with `RUN-XORJA.bat`.

@@ -53,10 +53,20 @@ export async function verifyPassword(
 }
 
 function hashSessionToken(token: string, actorType: "CUSTOMER" | "ADMIN"): string {
-  const secret =
-    actorType === "ADMIN"
-      ? process.env.ADMIN_SESSION_SECRET || process.env.SESSION_SECRET || "xorja-dev-admin-secret"
-      : process.env.SESSION_SECRET || "xorja-dev-customer-secret";
+  let secret: string;
+  if (actorType === "ADMIN") {
+    const configuredSecret = process.env.ADMIN_SESSION_SECRET || process.env.SESSION_SECRET;
+    if (process.env.NODE_ENV === "production") {
+      if (!configuredSecret || Buffer.byteLength(configuredSecret, "utf8") < 32) {
+        throw new Error("ADMIN_SESSION_SECRET or SESSION_SECRET must contain at least 32 bytes in production.");
+      }
+      secret = configuredSecret;
+    } else {
+      secret = configuredSecret || "xorja-dev-admin-secret";
+    }
+  } else {
+    secret = process.env.SESSION_SECRET || "xorja-dev-customer-secret";
+  }
   return crypto.createHmac("sha256", secret).update(token).digest("hex");
 }
 
@@ -232,13 +242,19 @@ export async function recordAuditLog(params: {
 }
 
 export async function verifySameOriginRequest(): Promise<boolean> {
-  const hdrs = await headers();
-  const origin = hdrs.get("origin");
-  const host = hdrs.get("host");
-  if (!origin || !host) return true; // Non-browser clients / curl
   try {
+    const hdrs = await headers();
+    const origin = hdrs.get("origin");
+    const host = hdrs.get("host");
+    if (!origin || !host) return false;
     const parsedOrigin = new URL(origin);
-    return parsedOrigin.host === host;
+    if (parsedOrigin.origin !== origin || !["http:", "https:"].includes(parsedOrigin.protocol)) {
+      return false;
+    }
+    if (process.env.NODE_ENV === "production" && parsedOrigin.protocol !== "https:") {
+      return false;
+    }
+    return parsedOrigin.host.toLowerCase() === host.trim().toLowerCase();
   } catch {
     return false;
   }

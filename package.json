@@ -3,29 +3,43 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "prisma generate && next build",
+    "dev": "prisma generate && next dev",
+    "build": "node scripts/build-next.mjs",
+    "build:cf": "node scripts/build-cloudflare.mjs",
+    "cf:build": "node scripts/build-cloudflare.mjs",
+    "cf:deploy": "node scripts/build-cloudflare.mjs --deploy",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:pg:push": "prisma db push --schema prisma/schema.postgresql.prisma",
+    "db:pg:seed": "tsx prisma/seed.ts",
+    "db:pg:migrate-local": "node scripts/migrate-sqlite-to-postgres.mjs"
   },
   "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11",
+    "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.16.0",
     "bcryptjs": "^3.0.2",
     "lucide-react": "^0.511.0",
     "next": "^15.3.3",
+    "pg": "^8.23.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "zod": "^3.25.0"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
     "@tailwindcss/postcss": "^4.1.7",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.15.0",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "eslint": "^9.26.0",
@@ -33,6 +47,7 @@
     "prisma": "^6.16.0",
     "tailwindcss": "^4.1.7",
     "tsx": "^4.19.4",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "wrangler": "^4.168.0"
   }
 }

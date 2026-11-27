@@ -61,6 +61,9 @@ export const DEFAULT_SETTINGS: StoreSettings = {
 };
 
 export async function getStoreSettings(): Promise<StoreSettings> {
+  if (process.env.DATABASE_URL?.includes("://build:build@localhost")) {
+    return DEFAULT_SETTINGS;
+  }
   try {
     const rows = await prisma.siteSetting.findMany();
     const map = new Map(rows.map((r) => [r.key, r.value]));

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentAdmin, recordAuditLog } from "@/lib/auth";
+import { getCurrentAdmin, recordAuditLog, verifySameOriginRequest } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
   const admin = await getCurrentAdmin();
@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!(await verifySameOriginRequest())) return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   const admin = await getCurrentAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

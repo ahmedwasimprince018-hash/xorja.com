@@ -9,6 +9,7 @@ import {
   getCurrentAdmin,
   recordAuditLog,
   verifyPassword,
+  verifySameOriginRequest,
 } from "@/lib/auth";
 
 const adminLoginSchema = z.object({
@@ -23,6 +24,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await verifySameOriginRequest())) {
+    return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
+  }
   try {
     const ip = await getClientIp();
     const limit = checkRateLimit(`admin-login:${ip}`, 8, 60_000);
@@ -72,12 +76,18 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (err) {
-    console.error("POST /api/admin/auth error:", err);
+    const code = err instanceof Error && err.name === "PrismaClientKnownRequestError"
+      ? "DATABASE_ERROR"
+      : "AUTH_ERROR";
+    console.error(`POST /api/admin/auth failed: ${code}`);
     return NextResponse.json({ error: "Admin login failed" }, { status: 500 });
   }
 }
 
 export async function DELETE() {
+  if (!(await verifySameOriginRequest())) {
+    return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
+  }
   await clearAdminSession();
   return NextResponse.json({ ok: true });
 }

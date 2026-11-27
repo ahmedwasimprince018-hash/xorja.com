@@ -1,15 +1,20 @@
 // Production PostgreSQL Prisma Schema for XORJA.COM
-// To deploy with PostgreSQL:
-//   cp prisma/schema.postgresql.prisma prisma/schema.prisma
-//   npx prisma generate && npx prisma migrate deploy
+// Production-only datasource. Keep the SQLite schema for local development.
+// Application queries use pooled DATABASE_URL; Prisma schema operations use
+// the direct DATABASE_URL_UNPOOLED endpoint.
 
 generator client {
   provider = "prisma-client-js"
+  // Keep production and local SQLite Prisma Clients separate. The Cloudflare
+  // build runner copies the PostgreSQL client into the standard import path
+  // only while bundling, then restores the local SQLite client.
+  output   = "../node_modules/.prisma/xorja-postgresql-client"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model User {
